@@ -605,7 +605,7 @@ class CameraClient(
         val packet = CameraPacket(msgId = MSG_GET_ALL_SETTINGS, token = token)
         return sendPacket(packet, timeoutMs)
     }
-    
+
     /**
      * Sends `{"msg_id":13,"token":<token>}` to get the current battery info.
      */
@@ -630,6 +630,42 @@ class CameraClient(
     suspend fun stopPreview(timeoutMs: Long = 5000): CameraPacket {
         val token = currentToken.value ?: 0
         val packet = CameraPacket(msgId = MSG_STOP_PREVIEW, token = token)
+        return sendPacket(packet, timeoutMs)
+    }
+
+    /**
+     * Sends `{"msg_id":513,"token":<token>}` to begin recording.
+     */
+    suspend fun startRecording(timeoutMs: Long = 5000): CameraPacket {
+        val token = currentToken.value ?: 0
+        val packet = CameraPacket(msgId = MSG_START_RECORD, token = token)
+        return sendPacket(packet, timeoutMs)
+    }
+
+    /**
+     * Sends `{"msg_id":514,"token":<token>}` to stop recording.
+     */
+    suspend fun stopRecording(timeoutMs: Long = 5000): CameraPacket {
+        val token = currentToken.value ?: 0
+        val packet = CameraPacket(msgId = MSG_STOP_RECORD, token = token)
+        return sendPacket(packet, timeoutMs)
+    }
+
+    /**
+     * Sends `{"msg_id":769,"token":<token>}` to take a photo.
+     */
+    suspend fun takePhoto(timeoutMs: Long = 5000): CameraPacket {
+        val token = currentToken.value ?: 0
+        val packet = CameraPacket(msgId = MSG_TAKE_PHOTO, token = token)
+        return sendPacket(packet, timeoutMs)
+    }
+
+    /**
+     * Sends `{"msg_id":770,"token":<token>}` to stop taking photos.
+     */
+    suspend fun stopPhoto(timeoutMs: Long = 5000): CameraPacket {
+        val token = currentToken.value ?: 0
+        val packet = CameraPacket(msgId = MSG_STOP_PHOTO, token = token)
         return sendPacket(packet, timeoutMs)
     }
 

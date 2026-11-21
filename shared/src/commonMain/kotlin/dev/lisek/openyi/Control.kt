@@ -80,6 +80,7 @@ fun Control(onSettingsClick: () -> Unit) {
     val isSelectMode = selectedItems.isNotEmpty()
     val scope = rememberCoroutineScope()
 
+    val coroutineScope = rememberCoroutineScope()
     val cameraClient = remember { CameraClient.shared }
     val connectionState by cameraClient.connectionState.collectAsState()
     val previewActive by cameraClient.previewActive.collectAsState()
@@ -258,7 +259,19 @@ fun Control(onSettingsClick: () -> Unit) {
                                     }
                                 ),
                                 shape = CircleShape,
-                                onClick = { /* Handle capture click */ }
+                                onClick = {
+                                    coroutineScope.launch {
+                                        if (recordMode) {
+                                            if (isRecording) {
+                                                cameraClient.stopRecording()
+                                            } else {
+                                                cameraClient.startRecording()
+                                            }
+                                        } else {
+                                            cameraClient.takePhoto()
+                                        }
+                                    }
+                                }
                             ) {}
                         }
                     }
