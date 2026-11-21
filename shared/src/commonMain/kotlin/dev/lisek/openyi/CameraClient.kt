@@ -598,6 +598,24 @@ class CameraClient(
     }
 
     /**
+     * Sends `{"msg_id":2,"type":"<setting_name>","param":"<setting_value>","token":<token>}` to change a setting.
+     */
+    suspend fun setSetting(
+        settingName: String,
+        settingValue: String,
+        timeoutMs: Long = 5000
+    ): CameraPacket {
+        val token = currentToken.value ?: 0
+        val packet = CameraPacket(
+            msgId = MSG_SET_SETTING,
+            token = token,
+            type = settingName,
+            param = JsonPrimitive(settingValue)
+        )
+        return sendPacket(packet, timeoutMs)
+    }
+
+    /**
      * Sends `{"msg_id":3,"token":<token>}` to retrieve all camera settings.
      */
     suspend fun getAllSettings(timeoutMs: Long = 10000): CameraPacket {

@@ -198,14 +198,24 @@ fun Control(onSettingsClick: () -> Unit) {
                     Row(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
                     ) {
                         Row(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                                .clickable { recordMode = !recordMode }
+                                .clickable {
+                                    recordMode = !recordMode
+                                    coroutineScope.launch {
+                                        if (recordMode) {
+                                            cameraClient.setSetting("system_mode", "record")
+                                        } else {
+                                            cameraClient.setSetting("system_mode", "capture")
+                                        }
+                                    }
+                                }
                         ) {
                             Icon(
                                 imageVector = MaterialSymbols.RoundedFilled.Photo_camera,
