@@ -120,11 +120,11 @@ enum class RtspPlayerState {
     }
 
     @Composable
-    fun icon(modifier: Modifier = Modifier, tint: Color = Color.White) = when (this) {
+    fun icon(modifier: Modifier = Modifier, tint: Color = Color.White, isRecording: Boolean = false) = when (this) {
         Disconnected -> Icon(MaterialSymbols.RoundedFilled.Signal_disconnected, null, modifier, tint)
         Idle -> Icon(MaterialSymbols.RoundedFilled.Android_cell_4_bar_off, null, modifier, tint)
         Buffering -> DotsPulsing(modifier, tint)
-        Playing -> RecordingIndicator(modifier, tint)
+        Playing -> if (isRecording) RecordingIndicator(modifier, tint) else StreamIndicator(modifier, tint)
         Error -> Icon(MaterialSymbols.RoundedFilled.Error, null, modifier, tint)
     }
 }

@@ -27,6 +27,33 @@ expect fun RtspPreview(
 )
 
 @Composable
+fun StreamIndicator(
+    modifier: Modifier = Modifier,
+    color: Color = Color.White,
+    animation: Float = 1f,
+    text: String = "LIVE",
+    tint: Color = Color.White
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+    ) {
+        Box(Modifier
+            .size(12.dp)
+            .scale(animation)
+            .background(color = color, shape = CircleShape)
+        )
+        Text(
+            text = text,
+            color = tint,
+            modifier = Modifier
+                .padding(start = 4.dp)
+                .align(Alignment.CenterVertically)
+        )
+    }
+}
+
+@Composable
 fun RecordingIndicator(modifier: Modifier = Modifier, tint: Color = Color.White) {
     val infiniteTransition = rememberInfiniteTransition()
     val scale by infiniteTransition.animateFloat(
@@ -43,24 +70,7 @@ fun RecordingIndicator(modifier: Modifier = Modifier, tint: Color = Color.White)
             repeatMode = RepeatMode.Reverse
         )
     )
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-    ) {
-        Box(Modifier
-            .size(12.dp)
-            .scale(scale)
-            .background(color = Color.Red, shape = CircleShape)
-        )
-        Text(
-            text = "REC",
-            color = tint,
-            modifier = Modifier
-                .padding(start = 4.dp)
-                .align(Alignment.CenterVertically)
-        )
-    }
+    StreamIndicator(modifier = modifier, animation = scale, color = Color.Red, text = "REC", tint = tint)
 }
 
 @Composable

@@ -80,11 +80,13 @@ fun Control(onSettingsClick: () -> Unit) {
 
     val cameraClient = remember { CameraClient.shared }
     val connectionState by cameraClient.connectionState.collectAsState()
+    val previewActive by cameraClient.previewActive.collectAsState()
     val isRecording by cameraClient.isRecording.collectAsState()
+    val isStreaming = previewActive || isRecording
     val sdCardMessage by cameraClient.sdCardAlert.collectAsState()
 
-    LaunchedEffect(isRecording) {
-        if (!isRecording) {
+    LaunchedEffect(isStreaming) {
+        if (!isStreaming) {
             playerState = RtspPlayerState.Disconnected
         }
     }
@@ -258,7 +260,7 @@ fun Control(onSettingsClick: () -> Unit) {
             ) {
                 val cameraHost = cameraClient.host
                 Box {
-                    if (isRecording) {
+                    if (isStreaming) {
                         RtspPreview(
                             url = "rtsp://$cameraHost:554/live",
                             modifier = Modifier

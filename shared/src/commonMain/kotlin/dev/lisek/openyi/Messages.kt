@@ -201,11 +201,9 @@ const val MSG_STOP_SESSION = 258
 /**
  * (Re)start the camera preview.
  *
- * Doesn't seem to work for v23 (rval -1).
+ * Required payload: none
  *
- * Required payload: none?
- *
- * Response payload: none?
+ * Response payload: none
  */
 const val MSG_START_PREVIEW = 259
 /**

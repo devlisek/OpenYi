@@ -24,6 +24,7 @@ import com.composables.icons.materialsymbols.roundedfilled.Fullscreen
 @Composable
 fun Overlay(cameraClient: CameraClient, playerState: RtspPlayerState) {
     val batteryInfo by cameraClient.batteryInfo.collectAsState()
+    val isRecording by cameraClient.isRecording.collectAsState()
 
     Box(
         modifier = Modifier
@@ -50,7 +51,8 @@ fun Overlay(cameraClient: CameraClient, playerState: RtspPlayerState) {
         playerState.icon(
             Modifier
                 .padding(4.dp)
-                .align(Alignment.BottomStart)
+                .align(Alignment.BottomStart),
+            isRecording = isRecording
         )
         IconButton(
             onClick = { /* Handle fullscreen click */ },

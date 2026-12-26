@@ -267,6 +267,9 @@ class CameraClient(
 
     private val _batteryInfo = MutableStateFlow(BatteryInfo())
     val batteryInfo: StateFlow<BatteryInfo> = _batteryInfo.asStateFlow()
+    
+    private val _previewActive = MutableStateFlow(false)
+    val previewActive: StateFlow<Boolean> = _previewActive.asStateFlow()
 
     private val _isRecording = MutableStateFlow(false)
     val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
@@ -435,6 +438,9 @@ class CameraClient(
                 is CameraSignal.VideoRecord -> {
                     _isRecording.value = signal.isRecording
                 }
+                is CameraSignal.Viewfinder -> {
+                    _previewActive.value = signal.active
+                }
                 else -> {
                     log(CameraLogLevel.INFO, "Received unhandled signal: $signal")
                 }
@@ -511,6 +517,7 @@ class CameraClient(
         val token = sessionResponse.intParam ?: currentToken.value ?: 0
         getAllSettings()
         getBatteryInfo()
+        startPreview()
         updateHost(targetHost)
         _connectionState.value = CameraConnectionState.Connected(targetHost, token)
         targetHost
@@ -605,6 +612,15 @@ class CameraClient(
     suspend fun getBatteryInfo(timeoutMs: Long = 5000): CameraPacket {
         val token = currentToken.value ?: 0
         val packet = CameraPacket(msgId = MSG_GET_BATTERY, token = token)
+        return sendPacket(packet, timeoutMs)
+    }
+    
+    /**
+     * Sends `{"msg_id":259,"token":<token>}` to begin video preview.
+     */
+    suspend fun startPreview(timeoutMs: Long = 5000): CameraPacket {
+        val token = currentToken.value ?: 0
+        val packet = CameraPacket(msgId = MSG_START_PREVIEW, token = token)
         return sendPacket(packet, timeoutMs)
     }
 
