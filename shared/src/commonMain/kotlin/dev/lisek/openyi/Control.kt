@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.roundedfilled.Close
+import com.composables.icons.materialsymbols.roundedfilled.Delete
 import com.composables.icons.materialsymbols.roundedfilled.Photo_camera
 import com.composables.icons.materialsymbols.roundedfilled.Sd_card_alert
 import com.composables.icons.materialsymbols.roundedfilled.Sensors
@@ -68,6 +71,12 @@ fun Control(onSettingsClick: () -> Unit) {
     var recordMode by remember { mutableStateOf(false) }
     var currentMedia by remember { mutableStateOf<String?>(null) }
     var localErrorMessage by remember { mutableStateOf<String?>(null) }
+    var selectedItems by remember { mutableStateOf(emptySet<String>()) }
+    var galleryRefreshKey by remember { mutableStateOf(0) }
+    var isDeleting by remember { mutableStateOf(false) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    val isSelectMode = selectedItems.isNotEmpty()
+    val scope = rememberCoroutineScope()
 
     val cameraClient = remember { CameraClient.shared }
     val connectionState by cameraClient.connectionState.collectAsState()
@@ -100,21 +109,47 @@ fun Control(onSettingsClick: () -> Unit) {
                                 .only(WindowInsetsSides.Top)
                         )
                 ) {
-                    Row(Modifier.size(48.dp)) {}
+                    if (isSelectMode) {
+                        IconButton(
+                            onClick = { selectedItems = emptySet() },
+                            enabled = !isDeleting,
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.RoundedFilled.Close,
+                                contentDescription = "Cancel",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    } else {
+                        Row(Modifier.size(48.dp)) {}
+                    }
                     Text(
-                        text = "OpenYi",
+                        text = if (isSelectMode) "${selectedItems.size} selected" else "OpenYi",
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onPrimary,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    IconButton(
-                        onClick = { onSettingsClick() },
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.Settings,
-                            contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
+                    if (isSelectMode) {
+                        IconButton(
+                            enabled = !isDeleting,
+                            onClick = { showDeleteConfirmation = true },
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.RoundedFilled.Delete,
+                                contentDescription = "Delete",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    } else {
+                        IconButton(
+                            onClick = { onSettingsClick() },
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.RoundedFilled.Settings,
+                                contentDescription = "Settings",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                 }
             },
@@ -266,7 +301,19 @@ fun Control(onSettingsClick: () -> Unit) {
                     }
                 }
                 ConnectionStrip()
-                Gallery {
+                Gallery(
+                    selectedItems = selectedItems,
+                    onToggleSelect = { media ->
+                        if (!isDeleting) {
+                            selectedItems = if (media in selectedItems) {
+                                selectedItems - media
+                            } else {
+                                selectedItems + media
+                            }
+                        }
+                    },
+                    refreshKey = galleryRefreshKey,
+                ) {
                     currentMedia = it
                 }
             }
@@ -275,6 +322,62 @@ fun Control(onSettingsClick: () -> Unit) {
             MediaViewer(
                 media = currentMedia!!,
                 onClose = { currentMedia = null }
+            )
+        }
+        if (showDeleteConfirmation && selectedItems.isNotEmpty()) {
+            val count = selectedItems.size
+            val fileWord = if (count == 1) "file" else "files"
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirmation = false },
+                title = { Text("Delete $count $fileWord?") },
+                text = { Text("Are you sure you want to permanently delete $count $fileWord from the camera?") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirmation = false
+                            val itemsToDelete = selectedItems.toList()
+                            scope.launch {
+                                isDeleting = true
+                                val failed = mutableListOf<String>()
+                                for (media in itemsToDelete) {
+                                    try {
+                                        val resp = cameraClient.deleteFile("/tmp/fuse_d/DCIM/101MEDIA/$media")
+                                        if (resp.isSuccess) {
+                                            selectedItems = selectedItems - media
+                                        } else {
+                                            failed.add(media)
+                                            cameraClient.log(
+                                                CameraLogLevel.WARN,
+                                                "Failed to delete $media (rval: ${resp.rval})"
+                                            )
+                                        }
+                                    } catch (e: Exception) {
+                                        failed.add(media)
+                                        cameraClient.log(
+                                            CameraLogLevel.WARN,
+                                            "Failed to delete $media: ${e.message ?: e}"
+                                        )
+                                    }
+                                }
+                                if (failed.isNotEmpty()) {
+                                    localErrorMessage = "Failed to delete ${failed.size} item(s)"
+                                }
+                                galleryRefreshKey++
+                                isDeleting = false
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = "Delete",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirmation = false }) {
+                        Text("Cancel")
+                    }
+                }
             )
         }
     }

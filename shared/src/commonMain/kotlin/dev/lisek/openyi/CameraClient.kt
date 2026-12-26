@@ -616,4 +616,13 @@ class CameraClient(
         val packet = CameraPacket(msgId = MSG_LIST_FILES, token = token, param = JsonPrimitive(path))
         return sendPacket(packet, timeoutMs)
     }
+
+    /**
+     * Sends `{"msg_id":1281,"token":<token>,"param":"<path>"}` to delete a file.
+     */
+    suspend fun deleteFile(path: String, timeoutMs: Long = 10000): CameraPacket {
+        val token = currentToken.value ?: 0
+        val packet = CameraPacket(msgId = MSG_DELETE_FILE, token = token, param = JsonPrimitive(path))
+        return sendPacket(packet, timeoutMs)
+    }
 }

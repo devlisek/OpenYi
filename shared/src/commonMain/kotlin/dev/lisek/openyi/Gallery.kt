@@ -1,11 +1,13 @@
 package dev.lisek.openyi
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,11 +17,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.composables.icons.materialsymbols.MaterialSymbols
+import com.composables.icons.materialsymbols.roundedfilled.Check
 import com.composables.icons.materialsymbols.roundedfilled.Image
 import com.composables.icons.materialsymbols.roundedfilled.Play_circle
 import com.composables.icons.materialsymbols.roundedfilled.Video_camera_back
@@ -28,9 +32,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 
 @Composable
-fun Gallery(onClickMedia: (String) -> Unit = {}) {
+fun Gallery(
+    selectedItems: Set<String> = emptySet(),
+    onToggleSelect: (String) -> Unit = {},
+    refreshKey: Int = 0,
+    onClickMedia: (String) -> Unit = {}
+) {
     val cameraClient = CameraClient.shared
-    val galleryItems = getGalleryItems()
+    val galleryItems = getGalleryItems(refreshKey)
+    val isSelectMode = selectedItems.isNotEmpty()
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
@@ -45,12 +55,31 @@ fun Gallery(onClickMedia: (String) -> Unit = {}) {
             } else {
                 MaterialSymbols.RoundedFilled.Image
             }
+            val isSelected = media in selectedItems
 
             Box(
                 modifier = Modifier
                     .aspectRatio(1f)
                     .background(Color.Gray.copy(alpha = 0.1f))
-                    .clickable { onClickMedia(media) },
+                    .then(
+                        if (isSelected) {
+                            Modifier.border(2.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .combinedClickable(
+                        onClick = {
+                            if (isSelectMode) {
+                                onToggleSelect(media)
+                            } else {
+                                onClickMedia(media)
+                            }
+                        },
+                        onLongClick = {
+                            onToggleSelect(media)
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -81,6 +110,40 @@ fun Gallery(onClickMedia: (String) -> Unit = {}) {
                         )
                     }
                 )
+                if (isSelected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                    )
+                }
+                if (isSelectMode) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color.Black.copy(alpha = 0.35f)
+                                }
+                            )
+                            .border(1.5.dp, Color.White, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = MaterialSymbols.RoundedFilled.Check,
+                                contentDescription = "Selected",
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
                 if (media.endsWith(".MP4", ignoreCase = true)) {
                     Icon(
                         imageVector = MaterialSymbols.RoundedFilled.Play_circle,
@@ -98,12 +161,13 @@ fun Gallery(onClickMedia: (String) -> Unit = {}) {
 }
 
 @Composable
-fun getGalleryItems(): Map<String, String> {
+fun getGalleryItems(refreshKey: Int = 0): Map<String, String> {
     val cameraClient = CameraClient.shared
     val connectionState by cameraClient.connectionState.collectAsState()
     val fileList by produceState(
         emptyMap<String, String>(),
-        connectionState
+        connectionState,
+        refreshKey
     ) {
         if (connectionState !is CameraConnectionState.Connected) {
             return@produceState
