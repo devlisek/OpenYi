@@ -62,6 +62,8 @@ import com.composables.icons.materialsymbols.roundedfilled.Timer_3_alt_1
 import com.composables.icons.materialsymbols.roundedfilled.Timer_5
 import com.composables.icons.materialsymbols.roundedfilled.Timer_off
 import com.composables.icons.materialsymbols.roundedfilled.Videocam
+import com.composables.icons.materialsymbols.roundedfilled.Visibility
+import com.composables.icons.materialsymbols.roundedfilled.Visibility_off
 import com.composables.icons.materialsymbols.roundedfilled.Warning
 
 @Composable
@@ -105,6 +107,7 @@ fun Control(onSettingsClick: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.primary)
+                        .padding(horizontal = 8.dp)
                         .windowInsetsPadding(
                             WindowInsets
                                 .safeContent
@@ -123,7 +126,30 @@ fun Control(onSettingsClick: () -> Unit) {
                             )
                         }
                     } else {
-                        Row(Modifier.size(48.dp)) {}
+                        var icon = if (isStreaming) {
+                            MaterialSymbols.RoundedFilled.Visibility
+                        } else {
+                            MaterialSymbols.RoundedFilled.Visibility_off
+                        }
+                        IconButton(
+                            onClick = {
+                                if (isStreaming) {
+                                    scope.launch {
+                                        cameraClient.stopPreview()
+                                    }
+                                } else {
+                                    scope.launch {
+                                        cameraClient.startPreview()
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = "Toggle Preview",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                     Text(
                         text = if (isSelectMode) "${selectedItems.size} selected" else "OpenYi",

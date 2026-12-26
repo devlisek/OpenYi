@@ -623,6 +623,15 @@ class CameraClient(
         val packet = CameraPacket(msgId = MSG_START_PREVIEW, token = token)
         return sendPacket(packet, timeoutMs)
     }
+    
+    /**
+     * Sends `{"msg_id":260,"token":<token>}` to stop video preview.
+     */
+    suspend fun stopPreview(timeoutMs: Long = 5000): CameraPacket {
+        val token = currentToken.value ?: 0
+        val packet = CameraPacket(msgId = MSG_STOP_PREVIEW, token = token)
+        return sendPacket(packet, timeoutMs)
+    }
 
     /**
      * Sends `{"msg_id":1282,"token":<token>,"param":"<path>"}` to list files in a directory.
