@@ -31,7 +31,7 @@ jobs:
           cp androidApp/build/outputs/apk/release/*.apk OpenYi.apk
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OpenYi-apk
           path: OpenYi.apk
@@ -79,7 +79,7 @@ jobs:
           zip -r "$GITHUB_WORKSPACE/OpenYi.ipa" Payload
 
       - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OpenYi-ipa
           path: OpenYi.ipa
@@ -90,7 +90,7 @@ jobs:
 
     steps:
       - name: Download artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
