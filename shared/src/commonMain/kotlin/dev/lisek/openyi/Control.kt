@@ -74,7 +74,6 @@ fun Control(onSettingsClick: () -> Unit) {
     var currentMedia by remember { mutableStateOf<String?>(null) }
     var localErrorMessage by remember { mutableStateOf<String?>(null) }
     var selectedItems by remember { mutableStateOf(emptySet<String>()) }
-    var galleryRefreshKey by remember { mutableStateOf(0) }
     var isDeleting by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     val isSelectMode = selectedItems.isNotEmpty()
@@ -83,6 +82,7 @@ fun Control(onSettingsClick: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
     val cameraClient = remember { CameraClient.shared }
     val connectionState by cameraClient.connectionState.collectAsState()
+    val refreshKey by cameraClient.refreshKey.collectAsState()
     val previewActive by cameraClient.previewActive.collectAsState()
     val isRecording by cameraClient.isRecording.collectAsState()
     val isStreaming = previewActive || isRecording
@@ -363,7 +363,7 @@ fun Control(onSettingsClick: () -> Unit) {
                             }
                         }
                     },
-                    refreshKey = galleryRefreshKey,
+                    refreshKey = refreshKey,
                 ) {
                     currentMedia = it
                 }
@@ -413,7 +413,7 @@ fun Control(onSettingsClick: () -> Unit) {
                                 if (failed.isNotEmpty()) {
                                     localErrorMessage = "Failed to delete ${failed.size} item(s)"
                                 }
-                                galleryRefreshKey++
+                                cameraClient.refreshGallery()
                                 isDeleting = false
                             }
                         }

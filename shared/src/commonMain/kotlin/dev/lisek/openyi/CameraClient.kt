@@ -92,7 +92,8 @@ sealed interface CameraSignal {
     ) : CameraSignal
 
     data class VideoRecord(
-        val isRecording: Boolean
+        val isRecording: Boolean,
+        val path: String? = null
     ) : CameraSignal
 
     data class UsbStorage(
@@ -134,7 +135,8 @@ sealed interface CameraSignal {
                     isRecording = true
                 )
                 "video_record_complete" -> VideoRecord(
-                    isRecording = false
+                    isRecording = false,
+                    path = param
                 )
                 "start_usb_storage" -> UsbStorage(
                     active = true
@@ -289,6 +291,13 @@ class CameraClient(
 
     private val _currentToken = MutableStateFlow<Int?>(null)
     val currentToken: StateFlow<Int?> = _currentToken.asStateFlow()
+    
+    private val _refreshKey = MutableStateFlow(0)
+    val refreshKey: StateFlow<Int> = _refreshKey.asStateFlow()
+    
+    fun refreshGallery() {
+        _refreshKey.value++
+    }
 
     private val _responses = MutableSharedFlow<CameraPacket>(extraBufferCapacity = 64)
     val responses: SharedFlow<CameraPacket> = _responses.asSharedFlow()
@@ -437,9 +446,17 @@ class CameraClient(
                 }
                 is CameraSignal.VideoRecord -> {
                     _isRecording.value = signal.isRecording
+                    if (signal.path != null) {
+                        log(CameraLogLevel.INFO, "Video recording completed: ${signal.path}")
+                        refreshGallery()
+                    }
                 }
                 is CameraSignal.Viewfinder -> {
                     _previewActive.value = signal.active
+                }
+                is CameraSignal.PhotoTaken -> {
+                    log(CameraLogLevel.INFO, "Photo taken: ${signal.path}")
+                    refreshGallery()
                 }
                 else -> {
                     log(CameraLogLevel.INFO, "Received unhandled signal: $signal")
