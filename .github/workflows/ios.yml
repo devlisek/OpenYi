@@ -1,0 +1,53 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Resolve Scheme and Simulator
+        run: |
+          cd iosApp/
+          scheme=$(xcodebuild -list -json | python3 -c "import json, sys; print(json.load(sys.stdin)['project']['targets'][0])")
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime, dev_list in sorted(devices.items(), reverse=True):
+              if "iOS" in runtime:
+                  for d in dev_list:
+                      if "iPhone" in d["name"]:
+                          print(d["udid"])
+                          sys.exit(0)
+          sys.exit(1)
+          ')
+          if [ -n "$(ls -A | grep -i '\.xcworkspace$')" ]; then
+            filetype_parameter="workspace"
+            file_to_build=$(ls -A | grep -i '\.xcworkspace$' | head -n 1 | xargs)
+          else
+            filetype_parameter="project"
+            file_to_build=$(ls -A | grep -i '\.xcodeproj$' | head -n 1 | xargs)
+          fi
+          {
+            echo "SCHEME=$scheme"
+            echo "UDID=$udid"
+            echo "FILETYPE=$filetype_parameter"
+            echo "FILE_TO_BUILD=$file_to_build"
+          } >> "$GITHUB_ENV"
+          echo "Using scheme: $scheme | simulator UDID: $udid | $filetype_parameter: $file_to_build"
+
+      - name: Build
+        run: |
+          cd iosApp/
+          xcodebuild build \
+            -scheme "$SCHEME" \
+            -"$FILETYPE" "$FILE_TO_BUILD" \
+            -destination "platform=iOS Simulator,id=$UDID"
